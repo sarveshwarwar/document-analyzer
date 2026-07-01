@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply font-sans text-notion-text bg-notion-bg;
+  }
+
+  .dark body {
+    @apply text-notion-text-dark bg-notion-bg-dark;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 dark:bg-gray-600 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-400 dark:bg-gray-500;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-4 py-2 bg-notion-accent text-white rounded-lg hover:bg-blue-600 transition-colors font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors font-medium text-sm;
+  }
+
+  .btn-danger {
+    @apply px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors font-medium text-sm;
+  }
+
+  .input {
+    @apply w-full px-3 py-2 border border-notion-border dark:border-notion-border-dark rounded-lg bg-white dark:bg-gray-800 text-notion-text dark:text-notion-text-dark placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-notion-accent focus:border-transparent transition-colors text-sm;
+  }
+
+  .card {
+    @apply bg-white dark:bg-gray-800 border border-notion-border dark:border-notion-border-dark rounded-xl p-5 hover:shadow-md transition-shadow cursor-pointer;
+  }
+
+  .sidebar-link {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-notion-text dark:hover:text-notion-text-dark transition-colors;
+  }
+
+  .sidebar-link.active {
+    @apply bg-gray-100 dark:bg-gray-700 text-notion-text dark:text-notion-text-dark font-medium;
+  }
+}
