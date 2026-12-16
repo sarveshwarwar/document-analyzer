@@ -12,7 +12,6 @@ python-dotenv>=1.0.1
 # Document processing
 PyMuPDF>=1.24.0
 python-docx>=1.1.0
-# AI / RAG
-sentence-transformers>=3.0.0
-faiss-cpu>=1.8.0
+# Search (lightweight BM25 - no PyTorch/ML needed)
+rank-bm25>=0.2.2
 numpy>=1.26.0
