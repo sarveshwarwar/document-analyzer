@@ -5,8 +5,8 @@ from typing import List, Dict, Any
 
 from rank_bm25 import BM25Okapi
 
-VECTOR_STORE_DIR = Path(__file__).parent.parent / "vector_store"
-VECTOR_STORE_DIR.mkdir(exist_ok=True)
+VECTOR_STORE_DIR = Path(os.environ.get("VECTOR_STORE_DIR", str(Path(__file__).parent.parent / "vector_store")))
+VECTOR_STORE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def _index_path(user_id: int, doc_id: int) -> Path:
