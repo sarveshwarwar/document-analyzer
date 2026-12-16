@@ -51,5 +51,8 @@ if ASSETS_DIR.exists():
 def serve_spa(full_path: str):
     index = FRONTEND_DIST / "index.html"
     if index.exists():
-        return FileResponse(str(index))
+        return FileResponse(
+            str(index),
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+        )
     return HTMLResponse("<h1>DocuMind AI API</h1><p>Use /health to check status.</p>")
