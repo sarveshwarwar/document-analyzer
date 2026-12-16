@@ -1,8 +1,7 @@
 import os
-import shutil
 import uuid
 from pathlib import Path
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from typing import List
@@ -28,61 +27,22 @@ def _user_upload_dir(user_id: int) -> Path:
     return path
 
 
-def _process_document_background(doc_id: int, user_id: int, file_path: str, file_type: str, db_url: str):
-    """Background task: extract, chunk, embed."""
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-    engine = create_engine(db_url, connect_args={"check_same_thread": False})
-    SessionLocal = sessionmaker(bind=engine)
-    db = SessionLocal()
-    try:
-        doc = db.query(models.Document).filter(models.Document.id == doc_id).first()
-        if not doc:
-            return
-        doc.processing_status = "processing"
-        db.commit()
-
-        result = document_processor.process_document(file_path, file_type)
-        chunks = result["chunks"]
-        page_count = result["page_count"]
-
-        rag_service.build_index(user_id, doc_id, chunks, db=db)
-
-        doc.processing_status = "completed"
-        doc.chunk_count = len(chunks)
-        doc.page_count = page_count
-        db.commit()
-    except Exception as e:
-        db = SessionLocal()
-        doc = db.query(models.Document).filter(models.Document.id == doc_id).first()
-        if doc:
-            doc.processing_status = "failed"
-            doc.error_message = str(e)[:500]
-            db.commit()
-    finally:
-        db.close()
-
-
 @router.post("/upload", response_model=schemas.DocumentResponse, status_code=201)
 async def upload_document(
-    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: models.User = Depends(auth_utils.get_current_user),
     db: Session = Depends(get_db),
 ):
-    # Validate extension
     ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
     if ext not in ALLOWED_TYPES:
         raise HTTPException(400, detail=f"Unsupported file type. Allowed: {', '.join(ALLOWED_TYPES)}")
 
-    # Read and check size
     content = await file.read()
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(400, detail="File exceeds 20 MB limit.")
     if len(content) == 0:
         raise HTTPException(400, detail="Uploaded file is empty.")
 
-    # Save file
     safe_name = f"{uuid.uuid4().hex}.{ext}"
     dest = _user_upload_dir(current_user.id) / safe_name
     with open(dest, "wb") as f:
@@ -95,17 +55,25 @@ async def upload_document(
         file_type=ext,
         file_size=len(content),
         file_path=str(dest),
-        processing_status="pending",
+        processing_status="processing",
     )
     db.add(doc)
     db.commit()
     db.refresh(doc)
 
-    from database import DATABASE_URL
-    background_tasks.add_task(
-        _process_document_background,
-        doc.id, current_user.id, str(dest), ext, DATABASE_URL,
-    )
+    # Process synchronously — Vercel kills background tasks after response is sent
+    try:
+        result = document_processor.process_document(str(dest), ext)
+        chunks = result["chunks"]
+        rag_service.build_index(current_user.id, doc.id, chunks, db=db)
+        doc.processing_status = "completed"
+        doc.chunk_count = len(chunks)
+        doc.page_count = result["page_count"]
+    except Exception as e:
+        doc.processing_status = "failed"
+        doc.error_message = str(e)[:500]
+    db.commit()
+    db.refresh(doc)
 
     return doc
 
