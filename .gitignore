@@ -17,6 +17,19 @@ frontend/dist/
 # Backend static (generated from frontend build)
 backend/static/
 
+# Uploaded files & vector indexes (user data, too large for git)
+backend/uploads/
+backend/vector_store/
+
+# Netlify local config
+.netlify/
+
+# Frontend local env (has localhost URL)
+frontend/.env
+
+# Test files
+test_doc.txt
+
 # OS
 .DS_Store
 Thumbs.db

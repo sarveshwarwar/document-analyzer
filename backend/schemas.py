@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, field_validator
-from typing import Optional, List
+from typing import Optional, List, Any
 from datetime import datetime
 
 
@@ -45,106 +45,104 @@ class Token(BaseModel):
     user: UserResponse
 
 
-# ── Tags ──────────────────────────────────────────────────────────────────────
+# ── Documents ─────────────────────────────────────────────────────────────────
 
-class TagResponse(BaseModel):
+class DocumentResponse(BaseModel):
     id: int
-    tag_name: str
+    filename: str
+    original_filename: str
+    file_type: str
+    file_size: int
+    processing_status: str
+    chunk_count: int
+    page_count: int
+    error_message: Optional[str]
+    uploaded_at: datetime
 
     model_config = {"from_attributes": True}
 
 
-# ── Notes ─────────────────────────────────────────────────────────────────────
+# ── Messages ──────────────────────────────────────────────────────────────────
 
-class NoteCreate(BaseModel):
-    title: str = "Untitled"
-    content: str = ""
-    category: Optional[str] = "General"
-    is_pinned: bool = False
-    tags: Optional[List[str]] = []
-
-
-class NoteUpdate(BaseModel):
-    title: Optional[str] = None
-    content: Optional[str] = None
-    summary: Optional[str] = None
-    category: Optional[str] = None
-    is_pinned: Optional[bool] = None
-    tags: Optional[List[str]] = None
-
-
-class NoteResponse(BaseModel):
+class MessageResponse(BaseModel):
     id: int
-    user_id: int
-    title: str
+    role: str
     content: str
-    summary: Optional[str]
-    category: Optional[str]
-    is_pinned: bool
+    sources: Optional[str]
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+# ── Conversations ─────────────────────────────────────────────────────────────
+
+class ConversationResponse(BaseModel):
+    id: int
+    document_id: Optional[int]
+    title: str
     created_at: datetime
     updated_at: datetime
-    tags: List[TagResponse] = []
+    messages: List[MessageResponse] = []
 
     model_config = {"from_attributes": True}
 
 
-# ── Chat ──────────────────────────────────────────────────────────────────────
-
-class ChatHistoryResponse(BaseModel):
+class ConversationListItem(BaseModel):
     id: int
-    note_id: int
-    question: str
-    answer: str
+    document_id: Optional[int]
+    title: str
     created_at: datetime
+    updated_at: datetime
+    message_count: int = 0
 
     model_config = {"from_attributes": True}
 
 
 # ── AI Requests ───────────────────────────────────────────────────────────────
 
-class SummarizeRequest(BaseModel):
-    note_id: int
-    content: str
-
-
-class GenerateTitleRequest(BaseModel):
-    content: str
-
-
 class ChatRequest(BaseModel):
-    note_id: int
+    document_id: int
     question: str
-    note_content: str
-    note_title: str
+    conversation_id: Optional[int] = None
 
 
-class QuizRequest(BaseModel):
-    note_id: int
-    content: str
-    num_questions: int = 5
+class SummarizeRequest(BaseModel):
+    document_id: int
+    length: str = "medium"  # short, medium, detailed
+
+
+class KeyPointsRequest(BaseModel):
+    document_id: int
+
+
+class GenerateQuestionsRequest(BaseModel):
+    document_id: int
+
+
+class CompareRequest(BaseModel):
+    document_id_1: int
+    document_id_2: int
+
+
+class ExplainRequest(BaseModel):
+    document_id: int
+    text: Optional[str] = None
 
 
 # ── AI Responses ──────────────────────────────────────────────────────────────
 
-class SummarizeResponse(BaseModel):
-    summary: str
-
-
-class GenerateTitleResponse(BaseModel):
-    title: str
+class SourceReference(BaseModel):
+    page: Optional[int]
+    chunk_index: int
+    text_preview: str
 
 
 class ChatResponse(BaseModel):
     answer: str
-    chat_history_id: int
+    sources: List[SourceReference]
+    conversation_id: int
 
 
-class QuizQuestion(BaseModel):
-    question: str
-    options: List[str]
-    correct_answer: str
-    explanation: str
-
-
-class QuizResponse(BaseModel):
-    questions: List[QuizQuestion]
+class AIResponse(BaseModel):
+    result: str
+    document_id: int

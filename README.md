@@ -1,60 +1,87 @@
-# AI Notes App
+# DocuMind AI — Intelligent Document Assistant
 
-A full-stack AI-powered notes application built with React, FastAPI, SQLite, and Claude AI.
+A production-ready AI-powered document management and question-answering platform built with FastAPI + React + RAG.
 
 ## Features
 
-- **Authentication** — Register/login with JWT-secured sessions
-- **Notes** — Create, edit, delete, search, filter by category, pin notes, add tags
-- **Markdown** — Write in Markdown with live preview
-- **AI Summary** — Summarize long notes with one click
-- **AI Title** — Auto-generate titles from content
-- **AI Chat** — Ask questions about any note in a chat interface
-- **AI Quiz** — Generate MCQ quizzes with answers & explanations
-- **Dark Mode** — Toggle light/dark theme
-- **Responsive** — Mobile-friendly sidebar layout
+- **Document Upload** — PDF, DOCX, TXT (up to 20 MB)
+- **RAG Pipeline** — Sentence Transformers embeddings + FAISS vector search
+- **AI Chat** — Ask questions about documents, get cited answers
+- **Document Tools** — Summarize, Key Points, Q&A Generator, Explain Simply
+- **Document Comparison** — Compare two documents side-by-side
+- **Conversation History** — Persistent chat history per document
+- **Authentication** — JWT-based auth, user-scoped document access
 
----
+## Tech Stack
 
-## Quick Start
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 18 + Vite + Tailwind CSS |
+| Backend | FastAPI + SQLAlchemy + SQLite |
+| Embeddings | Sentence Transformers (`all-MiniLM-L6-v2`) |
+| Vector DB | FAISS |
+| LLM | Groq (`llama-3.1-8b-instant`) |
+| PDF | PyMuPDF |
+| DOCX | python-docx |
 
-### 1. Prerequisites
+## Project Structure
 
+```
+documind-ai/
+├── backend/
+│   ├── main.py              # FastAPI app entry point
+│   ├── models.py            # SQLAlchemy models
+│   ├── schemas.py           # Pydantic schemas
+│   ├── auth.py              # JWT auth utilities
+│   ├── database.py          # DB connection
+│   ├── requirements.txt
+│   ├── .env                 # Environment variables
+│   ├── uploads/             # Uploaded documents
+│   ├── vector_store/        # FAISS indexes
+│   ├── routers/
+│   │   ├── auth.py          # /api/auth/*
+│   │   ├── documents.py     # /api/documents/*
+│   │   ├── ai_chat.py       # /api/ai/*
+│   │   └── conversations.py # /api/conversations/*
+│   └── services/
+│       ├── document_processor.py  # PDF/DOCX/TXT extraction + chunking
+│       ├── rag_service.py         # FAISS index management
+│       └── ai_service.py          # Groq LLM integration
+└── frontend/
+    └── src/
+        ├── pages/           # Dashboard, Documents, AIAssistant, etc.
+        ├── components/      # Layout, Sidebar, ProtectedRoute
+        ├── context/         # AuthContext
+        └── services/        # API client (axios)
+```
+
+## RAG Pipeline
+
+```
+Upload → Extract Text (PyMuPDF/python-docx) → Clean & Chunk (500 words)
+       → Embed (all-MiniLM-L6-v2) → Store in FAISS
+
+Query  → Embed Query → FAISS Similarity Search (top-5)
+       → Build Prompt with Context → Groq LLM → Answer + Citations
+```
+
+## Setup
+
+### Prerequisites
 - Python 3.10+
 - Node.js 18+
-- An [Anthropic API key](https://console.anthropic.com/)
+- Groq API key (free at https://console.groq.com)
 
-### 2. Backend Setup
+### Backend
 
 ```bash
 cd backend
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS/Linux
-source venv/bin/activate
-
 pip install -r requirements.txt
-```
-
-Edit `backend/.env` and set your API key:
-
-```env
-ANTHROPIC_API_KEY=sk-ant-...
-SECRET_KEY=your-random-secret-key-here
-```
-
-Start the backend:
-
-```bash
+# Edit .env and set your GROQ_API_KEY
 uvicorn main:app --reload --port 8000
 ```
 
-API docs available at: http://localhost:8000/docs
-
-### 3. Frontend Setup
+### Frontend
 
 ```bash
 cd frontend
@@ -62,106 +89,40 @@ npm install
 npm run dev
 ```
 
-App available at: http://localhost:3000
+### Quick Start (Windows)
 
-### 4. One-click Start (Windows)
-
-Right-click `start.ps1` → **Run with PowerShell**
-
----
-
-## Project Structure
-
+```powershell
+.\start.ps1
 ```
-notes-app/
-├── backend/
-│   ├── main.py              # FastAPI app entry point
-│   ├── database.py          # SQLAlchemy setup
-│   ├── models.py            # ORM models
-│   ├── schemas.py           # Pydantic schemas
-│   ├── auth.py              # JWT auth helpers
-│   ├── routers/
-│   │   ├── auth.py          # /api/auth routes
-│   │   ├── notes.py         # /api/notes routes
-│   │   └── ai.py            # /api/ai routes
-│   ├── requirements.txt
-│   └── .env
-├── frontend/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── pages/
-│   │   │   ├── Login.jsx
-│   │   │   ├── Register.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   ├── Notes.jsx
-│   │   │   ├── NoteEditor.jsx
-│   │   │   ├── AiAssistant.jsx
-│   │   │   └── Profile.jsx
-│   │   ├── components/
-│   │   │   ├── Layout.jsx
-│   │   │   ├── Sidebar.jsx
-│   │   │   ├── NoteCard.jsx
-│   │   │   └── ProtectedRoute.jsx
-│   │   ├── context/
-│   │   │   ├── AuthContext.jsx
-│   │   │   └── ThemeContext.jsx
-│   │   ├── hooks/
-│   │   │   └── useNotes.js
-│   │   └── utils/
-│   │       └── api.js
-│   ├── package.json
-│   ├── vite.config.js
-│   └── tailwind.config.js
-├── start.ps1
-└── README.md
-```
-
-## API Reference
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | /api/auth/register | Register new user |
-| POST | /api/auth/login | Login, returns JWT |
-| GET | /api/auth/me | Get current user |
-| GET | /api/notes | List notes (search, category, tag filters) |
-| POST | /api/notes | Create note |
-| GET | /api/notes/{id} | Get single note |
-| PUT | /api/notes/{id} | Update note |
-| DELETE | /api/notes/{id} | Delete note |
-| GET | /api/notes/{id}/chat-history | Get AI chat history |
-| POST | /api/ai/summarize | AI summarize note |
-| POST | /api/ai/generate-title | AI generate title |
-| POST | /api/ai/chat | AI chat with note |
-| POST | /api/ai/quiz | AI generate quiz |
 
 ## Environment Variables
 
-### Backend (`backend/.env`)
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SECRET_KEY` | — | JWT signing key (change this!) |
-| `ALGORITHM` | `HS256` | JWT algorithm |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | `10080` | Token lifetime (7 days) |
-| `DATABASE_URL` | `sqlite:///./notes.db` | Database connection |
-| `ANTHROPIC_API_KEY` | — | Claude API key |
-| `CORS_ORIGINS` | `http://localhost:3000,...` | Allowed frontend origins |
-
-## Deployment
-
-### Backend (e.g. Railway, Render)
-
-```bash
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port $PORT
+```env
+SECRET_KEY=your-jwt-secret
+GROQ_API_KEY=your-groq-api-key
+GROQ_MODEL=llama-3.1-8b-instant
+DATABASE_URL=sqlite:///./documind.db
+CORS_ORIGINS=http://localhost:5173
 ```
 
-Set all `.env` variables as environment variables on the platform.
+## API Endpoints
 
-### Frontend (e.g. Vercel, Netlify)
+| Method | Path | Description |
+|--------|------|-------------|
+| POST | `/api/auth/register` | Register |
+| POST | `/api/auth/login` | Login |
+| GET | `/api/auth/me` | Current user |
+| POST | `/api/documents/upload` | Upload document |
+| GET | `/api/documents` | List documents |
+| DELETE | `/api/documents/:id` | Delete document |
+| GET | `/api/documents/:id/download` | Download document |
+| POST | `/api/ai/chat` | Chat with document |
+| POST | `/api/ai/summarize` | Summarize document |
+| POST | `/api/ai/key-points` | Extract key points |
+| POST | `/api/ai/generate-questions` | Generate Q&A |
+| POST | `/api/ai/compare` | Compare two documents |
+| POST | `/api/ai/explain` | Explain simply |
+| GET | `/api/conversations` | List conversations |
+| DELETE | `/api/conversations/:id` | Delete conversation |
 
-```bash
-npm run build
-```
-
-Deploy the `dist/` folder. Set `VITE_API_URL` to your backend URL.
+Interactive API docs: http://localhost:8000/docs

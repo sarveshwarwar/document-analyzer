@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, BigInteger, ForeignKey
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database import Base
@@ -13,44 +13,53 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    notes = relationship("Note", back_populates="owner", cascade="all, delete-orphan")
+    documents = relationship("Document", back_populates="owner", cascade="all, delete-orphan")
+    conversations = relationship("Conversation", back_populates="owner", cascade="all, delete-orphan")
 
 
-class Note(Base):
-    __tablename__ = "notes"
+class Document(Base):
+    __tablename__ = "documents"
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    title = Column(String(500), nullable=False, default="Untitled")
-    content = Column(Text, nullable=False, default="")
-    summary = Column(Text, nullable=True)
-    category = Column(String(100), nullable=True, default="General")
-    is_pinned = Column(Boolean, default=False)
+    filename = Column(String(500), nullable=False)
+    original_filename = Column(String(500), nullable=False)
+    file_type = Column(String(20), nullable=False)
+    file_size = Column(BigInteger, nullable=False)
+    file_path = Column(String(1000), nullable=False)
+    processing_status = Column(String(50), default="pending")  # pending, processing, completed, failed
+    chunk_count = Column(Integer, default=0)
+    page_count = Column(Integer, default=0)
+    error_message = Column(Text, nullable=True)
+    uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    owner = relationship("User", back_populates="documents")
+    conversations = relationship("Conversation", back_populates="document", cascade="all, delete-orphan")
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    document_id = Column(Integer, ForeignKey("documents.id"), nullable=True)
+    title = Column(String(500), nullable=False, default="New Conversation")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
-    owner = relationship("User", back_populates="notes")
-    tags = relationship("Tag", back_populates="note", cascade="all, delete-orphan")
-    chat_history = relationship("ChatHistory", back_populates="note", cascade="all, delete-orphan")
+    owner = relationship("User", back_populates="conversations")
+    document = relationship("Document", back_populates="conversations")
+    messages = relationship("Message", back_populates="conversation", cascade="all, delete-orphan")
 
 
-class Tag(Base):
-    __tablename__ = "tags"
-
-    id = Column(Integer, primary_key=True, index=True)
-    note_id = Column(Integer, ForeignKey("notes.id"), nullable=False)
-    tag_name = Column(String(100), nullable=False)
-
-    note = relationship("Note", back_populates="tags")
-
-
-class ChatHistory(Base):
-    __tablename__ = "chat_history"
+class Message(Base):
+    __tablename__ = "messages"
 
     id = Column(Integer, primary_key=True, index=True)
-    note_id = Column(Integer, ForeignKey("notes.id"), nullable=False)
-    question = Column(Text, nullable=False)
-    answer = Column(Text, nullable=False)
+    conversation_id = Column(Integer, ForeignKey("conversations.id"), nullable=False)
+    role = Column(String(20), nullable=False)  # user, assistant
+    content = Column(Text, nullable=False)
+    sources = Column(Text, nullable=True)  # JSON string of source references
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
-    note = relationship("Note", back_populates="chat_history")
+    conversation = relationship("Conversation", back_populates="messages")
