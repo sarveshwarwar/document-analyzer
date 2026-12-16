@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from dotenv import load_dotenv
 import os
 from pathlib import Path
@@ -19,8 +19,6 @@ app = FastAPI(
     version="2.0.0",
     description="Intelligent Document Assistant powered by RAG",
 )
-
-origins = os.getenv("CORS_ORIGINS", "*").split(",")
 
 app.add_middleware(
     CORSMiddleware,
@@ -43,11 +41,15 @@ def health():
 
 # Serve React frontend static files
 FRONTEND_DIST = Path(__file__).parent / "static"
+ASSETS_DIR = FRONTEND_DIST / "assets"
 
-if FRONTEND_DIST.exists():
-    app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+if ASSETS_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=str(ASSETS_DIR)), name="assets")
 
-    @app.get("/{full_path:path}")
-    def serve_spa(full_path: str):
-        # Serve the SPA index for all non-API routes
-        return FileResponse(FRONTEND_DIST / "index.html")
+
+@app.get("/{full_path:path}")
+def serve_spa(full_path: str):
+    index = FRONTEND_DIST / "index.html"
+    if index.exists():
+        return FileResponse(str(index))
+    return HTMLResponse("<h1>DocuMind AI API</h1><p>Use /health to check status.</p>")
