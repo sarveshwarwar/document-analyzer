@@ -10,7 +10,23 @@ os.environ.setdefault("UPLOAD_DIR", "/tmp/uploads")
 os.environ.setdefault("VECTOR_STORE_DIR", "/tmp/vector_store")
 os.environ.setdefault("DATABASE_URL", "sqlite:////tmp/documind.db")
 
-Path("/tmp/uploads").mkdir(exist_ok=True)
-Path("/tmp/vector_store").mkdir(exist_ok=True)
+try:
+    Path("/tmp/uploads").mkdir(parents=True, exist_ok=True)
+    Path("/tmp/vector_store").mkdir(parents=True, exist_ok=True)
+except Exception:
+    pass
 
-from main import app
+try:
+    from main import app
+except Exception as e:
+    # Fallback app that shows the import error
+    from fastapi import FastAPI
+    from fastapi.responses import JSONResponse
+
+    app = FastAPI()
+
+    _error = str(e)
+
+    @app.get("/{path:path}")
+    def error_handler(path: str):
+        return JSONResponse({"error": _error, "type": type(e).__name__}, status_code=500)
