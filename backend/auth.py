@@ -42,13 +42,34 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     )
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id: int = payload.get("sub")
+        user_id = payload.get("sub")
         if user_id is None:
             raise credentials_exception
     except JWTError:
         raise credentials_exception
 
+    # Try DB first; if the instance's /tmp DB is fresh (Vercel cold start),
+    # rebuild the user record from JWT claims so the session survives.
     user = db.query(models.User).filter(models.User.id == int(user_id)).first()
     if user is None:
-        raise credentials_exception
+        name = payload.get("name")
+        email = payload.get("email")
+        if not email:
+            raise credentials_exception
+        # Re-create the user row in this instance's DB from JWT claims
+        user = models.User(
+            id=int(user_id),
+            name=name or email,
+            email=email,
+            password_hash="__jwt_restored__",
+        )
+        db.add(user)
+        try:
+            db.commit()
+            db.refresh(user)
+        except Exception:
+            db.rollback()
+            user = db.query(models.User).filter(models.User.id == int(user_id)).first()
+            if user is None:
+                raise credentials_exception
     return user
