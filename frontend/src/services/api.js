@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+// Empty string = same origin (works when frontend is served by FastAPI on Vercel)
+const BASE_URL = import.meta.env.VITE_API_URL || "";
 
 const api = axios.create({ baseURL: BASE_URL, timeout: 120000 }); // 2 min for AI calls
 
