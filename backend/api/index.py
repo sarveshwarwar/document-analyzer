@@ -10,10 +10,12 @@ app = FastAPI()
 # Add backend root to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Use /tmp for uploads and vector store on Vercel
-os.environ.setdefault("UPLOAD_DIR", "/tmp/uploads")
-os.environ.setdefault("VECTOR_STORE_DIR", "/tmp/vector_store")
-os.environ.setdefault("DATABASE_URL", "sqlite:////tmp/documind.db")
+# Use /tmp for uploads, vector store, and SQLite on Vercel
+# Force these paths — Vercel's ephemeral env vars may have stale values
+os.environ["UPLOAD_DIR"] = os.environ.get("UPLOAD_DIR", "/tmp/uploads")
+os.environ["VECTOR_STORE_DIR"] = os.environ.get("VECTOR_STORE_DIR", "/tmp/vector_store")
+# Always use /tmp for SQLite on Vercel (writable path)
+os.environ["DATABASE_URL"] = "sqlite:////tmp/documind.db"
 
 for d in ["/tmp/uploads", "/tmp/vector_store"]:
     Path(d).mkdir(parents=True, exist_ok=True)
