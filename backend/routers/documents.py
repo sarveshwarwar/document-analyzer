@@ -133,6 +133,34 @@ def delete_document(
     db.commit()
 
 
+@router.get("/{doc_id}/debug")
+def debug_document(
+    doc_id: int,
+    current_user: models.User = Depends(auth_utils.get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = db.query(models.Document).filter(
+        models.Document.id == doc_id,
+        models.Document.user_id == current_user.id,
+    ).first()
+    if not doc:
+        raise HTTPException(404, detail="Document not found.")
+    chunk_count = db.query(models.DocumentChunk).filter(
+        models.DocumentChunk.document_id == doc_id
+    ).count()
+    first_chunk = db.query(models.DocumentChunk).filter(
+        models.DocumentChunk.document_id == doc_id
+    ).first()
+    return {
+        "doc_id": doc_id,
+        "status": doc.processing_status,
+        "chunk_count_in_db": chunk_count,
+        "doc_chunk_count": doc.chunk_count,
+        "first_chunk_preview": first_chunk.text[:200] if first_chunk else None,
+        "error": doc.error_message,
+    }
+
+
 @router.get("/{doc_id}/download")
 def download_document(
     doc_id: int,

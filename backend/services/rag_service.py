@@ -71,10 +71,14 @@ def search(user_id: int, doc_id: int, query: str, top_k: int = 5, db=None) -> Li
 
     results = []
     for i in top_indices:
-        if scores[i] > 0:
-            chunk = chunks[i].copy()
-            chunk["score"] = float(scores[i])
-            results.append(chunk)
+        chunk = chunks[i].copy()
+        chunk["score"] = float(scores[i])
+        results.append(chunk)
+
+    # If BM25 found nothing relevant, return top chunks anyway so AI has context
+    if not results and chunks:
+        results = [dict(c, score=0.0) for c in chunks[:top_k]]
+
     return results
 
 
