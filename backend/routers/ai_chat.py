@@ -25,9 +25,9 @@ def _get_doc_or_404(doc_id: int, user_id: int, db: Session) -> models.Document:
     return doc
 
 
-def _safe_search(user_id: int, doc_id: int, query: str, top_k: int = 20):
+def _safe_search(user_id: int, doc_id: int, query: str, top_k: int = 20, db=None):
     try:
-        return rag_service.search(user_id, doc_id, query, top_k=top_k)
+        return rag_service.search(user_id, doc_id, query, top_k=top_k, db=db)
     except Exception as e:
         logger.error(f"RAG search error: {e}", exc_info=True)
         raise HTTPException(500, detail=f"Failed to search document index: {str(e)}")
@@ -68,7 +68,7 @@ def chat(
     )
     history = [{"role": m.role, "content": m.content} for m in history_messages]
 
-    chunks = _safe_search(current_user.id, doc.id, request.question, top_k=5)
+    chunks = _safe_search(current_user.id, doc.id, request.question, top_k=5, db=db)
 
     try:
         answer = ai_service.answer_question(request.question, chunks, history)
@@ -100,7 +100,7 @@ def summarize(
     db: Session = Depends(get_db),
 ):
     _get_doc_or_404(request.document_id, current_user.id, db)
-    chunks = _safe_search(current_user.id, request.document_id, "main topic summary overview", top_k=20)
+    chunks = _safe_search(current_user.id, request.document_id, "main topic summary overview", top_k=20, db=db)
     if not chunks:
         raise HTTPException(400, detail="No content found in document index. Try re-uploading.")
     try:
@@ -118,7 +118,7 @@ def key_points(
     db: Session = Depends(get_db),
 ):
     _get_doc_or_404(request.document_id, current_user.id, db)
-    chunks = _safe_search(current_user.id, request.document_id, "important facts conclusions key information", top_k=20)
+    chunks = _safe_search(current_user.id, request.document_id, "important facts conclusions key information", top_k=20, db=db)
     if not chunks:
         raise HTTPException(400, detail="No content found.")
     try:
@@ -136,7 +136,7 @@ def generate_questions(
     db: Session = Depends(get_db),
 ):
     _get_doc_or_404(request.document_id, current_user.id, db)
-    chunks = _safe_search(current_user.id, request.document_id, "content questions concepts", top_k=20)
+    chunks = _safe_search(current_user.id, request.document_id, "content questions concepts", top_k=20, db=db)
     if not chunks:
         raise HTTPException(400, detail="No content found.")
     try:
@@ -155,8 +155,8 @@ def compare_documents(
 ):
     doc1 = _get_doc_or_404(request.document_id_1, current_user.id, db)
     doc2 = _get_doc_or_404(request.document_id_2, current_user.id, db)
-    chunks1 = _safe_search(current_user.id, doc1.id, "main content overview", top_k=15)
-    chunks2 = _safe_search(current_user.id, doc2.id, "main content overview", top_k=15)
+    chunks1 = _safe_search(current_user.id, doc1.id, "main content overview", top_k=15, db=db)
+    chunks2 = _safe_search(current_user.id, doc2.id, "main content overview", top_k=15, db=db)
     try:
         result = ai_service.compare_documents(chunks1, chunks2, doc1.original_filename, doc2.original_filename)
     except Exception as e:
@@ -175,7 +175,7 @@ def explain(
     if request.text:
         chunks = [{"text": request.text, "page": None, "chunk_index": 0}]
     else:
-        chunks = _safe_search(current_user.id, request.document_id, "explain overview concept", top_k=10)
+        chunks = _safe_search(current_user.id, request.document_id, "explain overview concept", top_k=10, db=db)
     try:
         result = ai_service.explain_simply(chunks, request.text)
     except Exception as e:

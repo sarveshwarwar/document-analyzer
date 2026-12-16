@@ -35,6 +35,19 @@ class Document(Base):
 
     owner = relationship("User", back_populates="documents")
     conversations = relationship("Conversation", back_populates="document", cascade="all, delete-orphan")
+    chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    document_id = Column(Integer, ForeignKey("documents.id"), nullable=False)
+    chunk_index = Column(Integer, nullable=False)
+    text = Column(Text, nullable=False)
+    page_number = Column(Integer, nullable=True)
+
+    document = relationship("Document", back_populates="chunks")
 
 
 class Conversation(Base):

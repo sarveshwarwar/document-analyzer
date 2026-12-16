@@ -46,7 +46,7 @@ def _process_document_background(doc_id: int, user_id: int, file_path: str, file
         chunks = result["chunks"]
         page_count = result["page_count"]
 
-        rag_service.build_index(user_id, doc_id, chunks)
+        rag_service.build_index(user_id, doc_id, chunks, db=db)
 
         doc.processing_status = "completed"
         doc.chunk_count = len(chunks)
@@ -159,7 +159,7 @@ def delete_document(
         pass
 
     # Remove vector index
-    rag_service.delete_index(current_user.id, doc_id)
+    rag_service.delete_index(current_user.id, doc_id, db=db)
 
     db.delete(doc)
     db.commit()
