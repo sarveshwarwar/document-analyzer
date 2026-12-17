@@ -53,7 +53,10 @@ def extract_text_from_txt(file_path: str) -> List[Dict[str, Any]]:
 
 def clean_text(text: str) -> str:
     """Normalize whitespace and remove control characters."""
-    text = re.sub(r'\x00', '', text)
+    # Strip BOM and encode to UTF-8 to remove non-ASCII that breaks HTTP libs
+    text = text.encode("utf-8", errors="ignore").decode("utf-8")
+    text = text.replace("﻿", "").replace("\x00", "")
+    text = re.sub(r'[^\x09\x0a\x0d\x20-\x7e\x80-\xff]', ' ', text)
     text = re.sub(r'[ \t]+', ' ', text)
     text = re.sub(r'\n{3,}', '\n\n', text)
     return text.strip()
