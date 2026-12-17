@@ -19,13 +19,17 @@ def _get_client():
     return Groq(api_key=GROQ_API_KEY)
 
 
+def _clean(text: str) -> str:
+    return text.encode("utf-8", errors="ignore").decode("utf-8").replace("﻿", "").strip()
+
+
 def _call_llm(system_prompt: str, user_prompt: str, max_tokens: int = 1024) -> str:
     client = _get_client()
     response = client.chat.completions.create(
         model=GROQ_MODEL,
         messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_prompt},
+            {"role": "system", "content": _clean(system_prompt)},
+            {"role": "user", "content": _clean(user_prompt)},
         ],
         max_tokens=max_tokens,
         temperature=0.3,
